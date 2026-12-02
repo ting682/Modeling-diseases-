@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modeling Outbreaks: Interactive Disease Prevention Simulator</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-dark: #131c31;
+            --card-elevated: #192540;
+            --border-dark: #2c3e66;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at top center, #131f3a 0%, #090d16 65%);
+            color: var(--text-light);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* Top Navigation Bar */
+        nav {
+            background: rgba(9, 13, 22, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-dark);
+            padding: 14px 32px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .brand {
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--accent);
+            letter-spacing: 0.03em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .tab-btn {
+            background: var(--card-elevated);
+            color: var(--text-light);
+            border: 1px solid var(--border-dark);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.96rem;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .tab-btn:hover {
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            color: #ffffff;
+            border-color: #7dd3fc;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+
+        /* Full-Width Page Container */
+        .page-wrap {
+            width: 95%;
+            max-width: 1520px;
+            margin: 26px auto 40px auto;
+            padding: 0 10px;
+        }
+        .section-page { display: none; }
+        .section-page.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cover Page Styling */
+        .hero {
+            background: linear-gradient(145deg, #16223d 0%, #0e1628 100%);
+            border: 1px solid #364fc7;
+            border-radius: 20px;
+            padding: 44px 42px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            margin: 0 0 10px 0;
+            background: linear-gradient(90deg, #ffffff, #7dd3fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+        .hero .subtitle {
+            font-size: 1.35rem;
+            color: #38bdf8;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+        .hero p.purpose-text {
+            max-width: 880px;
+            margin: 0 auto 28px auto;
+            color: #e2e8f0;
+            line-height: 1.7;
+            font-size: 1.12rem;
+        }
+
+        /* SIR Visual Showcase Box on Cover */
+        .sir-visual-box {
+            background: #0b1120;
+            border: 1px solid #2d4270;
+            border-radius: 16px;
+            padding: 22px 24px;
+            max-width: 960px;
+            margin: 0 auto 34px auto;
+            box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.08);
+        }
+        .sir-visual-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .cover-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-top: 16px;
+            text-align: left;
+        }
+        @media (max-width: 950px) { .cover-cards { grid-template-columns: 1fr; } }
+        .cover-card {
+            background: linear-gradient(160deg, #1b2847 0%, #131c31 100%);
+            border: 1px solid #354c7c;
+            border-radius: 16px;
+            padding: 28px;
+            cursor: pointer;
+            transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .cover-card:hover {
+            transform: translateY(-5px);
+            border-color: #38bdf8;
+            box-shadow: 0 12px 28px rgba(56, 189, 248, 0.2);
+        }
+        .cover-card h3 {
+            margin: 0 0 12px 0;
+            font-size: 1.35rem;
+            color: #7dd3fc;
+        }
+        .cover-card p {
+            margin: 0 0 18px 0;
+            font-size: 1.02rem;
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+        .card-cta {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #38bdf8;
+        }
+
+        /* Background Research Page */
+        .research-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 26px;
+        }
+        @media (max-width: 950px) { .research-grid { grid-template-columns: 1fr; } }
+        .info-card {
+            background: var(--card-dark);
+            border: 1px solid var(--border-dark);
+            border-radius: 16px;
+            padding: 32px 34px;
+            line-height: 1.75;
+            font-size: 1.08rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .info-card h2 {
+            margin-top: 0;
+            color: var(--accent);
+            font-size: 1.5rem;
+            border-bottom: 1px solid var(--border-dark);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .sir-badges {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-top: 18px;
+        }
+        @media (max-width: 650px) { .sir-badges { grid-template-columns: 1fr; } }
+        .sir-pill {
+            background: #0b1120;
+            padding: 16px;
+            border-radius: 10px;
+            border-left: 5px solid var(--accent);
+            font-size: 0.98rem;
+            line-height: 1.5;
+        }
+        .sources-footer {
+            margin-top: 26px;
+            background: #0d1424;
+            border: 1px solid var(--border-dark);
+            border-radius: 14px;
+            padding: 18px 28px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+        .sources-footer h3 {
+            margin: 0 0 6px 0;
+            font-size: 0.92rem;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .sources-footer p {
+            margin: 0;
+        }
+
+        /* Shared App Layout (Adult Lab & Kids Game) */
+        .app-box {
+            background: var(--card-dark);
+            border: 1px solid var(--border-dark);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+        }
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+        }
+        .visuals-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 1050px) {
+            .grid-2col { grid-template-columns: 1fr; }
+            .visuals-split { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: #0b1120;
+            border: 1px solid var(--border-dark);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+        .panel h3 {
+            margin: 0 0 14px 0;
+            font-size: 0.98rem;
+            color: #7dd3fc;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        label {
+            display: block;
+            font-size: 0.96rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #e2e8f0;
+        }
+        select, input[type="range"] {
+            width: 100%;
+            margin-bottom: 14px;
+        }
+        select {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+            background: #ffffff;
+        }
+
+        /* Brightened Prevention Scenario Buttons (Adult Lab) */
+        .preset-btn {
+            width: 100%;
+            padding: 13px 16px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: transform 0.15s, box-shadow 0.15s;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .preset-btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn-scenario-none {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #ffffff;
+            border: 2px solid #fca5a5;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+        }
+        .btn-scenario-mask {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border: 2px solid #6ee7b7;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+        }
+        .btn-scenario-herd {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #ffffff;
+            border: 2px solid #93c5fd;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+        }
+
+        /* HUD & Buttons for Kids Game */
+        .hud-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-dark);
+        }
+        .hud-stats { display: flex; flex-wrap: wrap; gap: 12px; }
+        .stat-pill {
+            background: #0b1120;
+            border: 1px solid var(--border-dark);
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+        .news-ticker {
+            background: #1e293b;
+            color: #fef08a;
+            padding: 13px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.98rem;
+            margin-bottom: 18px;
+            border-left: 5px solid #facc15;
+        }
+        .action-btn {
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.92rem;
+            transition: transform 0.12s;
+        }
+        .action-btn:hover:not(:disabled) { transform: scale(1.02); }
+        .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-mask { background: #0284c7; color: white; }
+        .btn-dist { background: #7c3aed; color: white; }
+        .btn-vax  { background: #059669; color: white; }
+        .btn-hosp { background: #d97706; color: white; }
+        .btn-morale { background: #db2777; color: white; }
+        .btn-start { background: #22c55e; color: #052e16; justify-content: center; font-size: 1.02rem; margin-top: 6px; }
+        .tag-group { display: flex; gap: 5px; }
+        .tag { background: rgba(0,0,0,0.35); padding: 3px 7px; border-radius: 5px; font-size: 0.8rem; }
+
+        .score-banner {
+            display: none;
+            background: #0b1120;
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            margin-top: 12px;
+        }
+        .grade { font-size: 2.4rem; font-weight: 900; color: var(--accent); }
+        .badge { display: inline-block; background: #334155; color: #fde047; padding: 5px 10px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; margin: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- TOP NAVIGATION -->
+<nav>
+    <div class="brand">🛡️ MODELING OUTBREAKS</div>
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="showTab('cover', this)">🏠 Cover Page</button>
+        <button class="tab-btn" onclick="showTab('background', this)">📚 The Background</button>
+        <button class="tab-btn" onclick="showTab('adult-lab', this)">📊 Disease Spread & Math Data</button>
+        <button class="tab-btn" onclick="showTab('kids-game', this)">🎮 Outbreak Commander</button>
+    </div>
+</nav>
+
+<div class="page-wrap">
+
+    <!-- SECTION 1: COVER PAGE -->
+    <div id="cover" class="section-page active">
+        <div class="hero">
+            <div class="hero-badge">Interactive Science & Epidemiology Simulator</div>
+            <h1>Modeling Outbreaks</h1>
+            <div class="subtitle">An Interactive Disease Prevention Simulator</div>
+            <p class="purpose-text">
+                <strong>Project Purpose:</strong> To help prevent the spread of disease by promoting public awareness
+                through an interactive simulation. Explore the science behind epidemics, test real epidemiological math,
+                or step into the shoes of a public health leader to stop an outbreak before hospitals overflow.
+            </p>
+
+            <!-- Custom Visual Diagram of the SIR Model -->
+            <div class="sir-visual-box">
+                <div class="sir-visual-title">How Epidemics Move: The SIR Compartmental Model</div>
+                <svg viewBox="0 0 860 155" width="100%" height="auto" style="max-width: 820px; display: block; margin: 0 auto;">
+                    <!-- Box S: Susceptible -->
+                    <rect x="15" y="25" width="220" height="105" rx="14" fill="#172554" stroke="#3b82f6" stroke-width="3"/>
+                    <circle cx="52" cy="60" r="16" fill="#3b82f6"/>
+                    <text x="52" y="66" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="16" font-family="sans-serif">S</text>
+                    <text x="78" y="65" fill="#93c5fd" font-weight="bold" font-size="17" font-family="sans-serif">Susceptible</text>
+                    <text x="32" y="92" fill="#cbd5e1" font-size="13" font-family="sans-serif">Healthy individuals who</text>
+                    <text x="32" y="110" fill="#cbd5e1" font-size="13" font-family="sans-serif">can catch the virus.</text>
+
+                    <!-- Arrow 1: Transmission (Beta) -->
+                    <line x1="242" y1="77" x2="312" y2="77" stroke="#f87171" stroke-width="4"/>
+                    <polygon points="312,69 326,77 312,85" fill="#f87171"/>
+                    <text x="282" y="56" text-anchor="middle" fill="#fca5a5" font-weight="bold" font-size="13" font-family="sans-serif">Transmission (β)</text>
+                    <text x="282" y="102" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="sans-serif">Masks &amp; Distancing</text>
+                    <text x="282" y="116" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="sans-serif">slow this arrow</text>
+
+                    <!-- Box I: Infected -->
+                    <rect x="330" y="25" width="220" height="105" rx="14" fill="#450a0a" stroke="#ef4444" stroke-width="3"/>
+                    <circle cx="367" cy="60" r="16" fill="#ef4444"/>
+                    <text x="367" y="66" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="16" font-family="sans-serif">I</text>
+                    <text x="393" y="65" fill="#fca5a5" font-weight="bold" font-size="17" font-family="sans-serif">Infected</text>
+                    <text x="347" y="92" fill="#cbd5e1" font-size="13" font-family="sans-serif">Actively sick individuals</text>
+                    <text x="347" y="110" fill="#cbd5e1" font-size="13" font-family="sans-serif">who spread the disease.</text>
+
+                    <!-- Arrow 2: Recovery (Gamma) -->
+                    <line x1="557" y1="77" x2="622" y2="77" stroke="#4ade80" stroke-width="4"/>
+                    <polygon points="622,69 636,77 622,85" fill="#4ade80"/>
+                    <text x="595" y="56" text-anchor="middle" fill="#86efac" font-weight="bold" font-size="13" font-family="sans-serif">Recovery (γ)</text>
+                    <text x="595" y="102" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="sans-serif">Time &amp; Vaccines</text>
+                    <text x="595" y="116" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="sans-serif">build immunity</text>
+
+                    <!-- Box R: Recovered -->
+                    <rect x="640" y="25" width="205" height="105" rx="14" fill="#052e16" stroke="#22c55e" stroke-width="3"/>
+                    <circle cx="677" cy="60" r="16" fill="#22c55e"/>
+                    <text x="677" y="66" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="16" font-family="sans-serif">R</text>
+                    <text x="703" y="65" fill="#86efac" font-weight="bold" font-size="17" font-family="sans-serif">Recovered</text>
+                    <text x="657" y="92" fill="#cbd5e1" font-size="13" font-family="sans-serif">Immune individuals who</text>
+                    <text x="657" y="110" fill="#cbd5e1" font-size="13" font-family="sans-serif">no longer spread illness.</text>
+                </svg>
+            </div>
+
+            <div class="cover-cards">
+                <div class="cover-card" onclick="showTabById('background')">
+                    <div>
+                        <h3>📚 1. The Background</h3>
+                        <p>Read the research behind why outbreaks spread, what public health workers do, and how the mathematical SIR model works.</p>
+                    </div>
+                    <div class="card-cta">Explore Background Research →</div>
+                </div>
+                <div class="cover-card" onclick="showTabById('adult-lab')">
+                    <div>
+                        <h3>📊 2. Disease Spread & Math Data</h3>
+                        <p><strong>Analytical Mode:</strong> Adjust transmission, recovery, and vaccination rates to study SIR curves, R₀ values, and herd immunity.</p>
+                    </div>
+                    <div class="card-cta">Launch Math & Data Lab →</div>
+                </div>
+                <div class="cover-card" onclick="showTabById('kids-game')">
+                    <div>
+                        <h3>🎮 3. Outbreak Commander</h3>
+                        <p><strong>Interactive Game:</strong> Manage a Small Town or Big City! Balance your budget and community happiness to defeat an epidemic.</p>
+                    </div>
+                    <div class="card-cta">Play Outbreak Commander →</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 2: THE BACKGROUND -->
+    <div id="background" class="section-page">
+        <div class="research-grid">
+            <div class="info-card">
+                <h2>What I Know & What Has Been Done</h2>
+                <p>
+                    In America alone, about 42% of people didn’t follow public health measures needed. This gave the virus a much better chance to spread in the population, which slowed the population’s human capital and wealth. However, with an interactive simulation similar to a game that people find fun and interesting, people can learn much more because games let players absorb information and think about the topic in a captivating and rewarding form.
+                </p>
+                <p>
+                    <strong>What has been done for the problem:</strong> People have televised proper prevention methods on social media and several electronic devices for the population. Specialized healthcare workers have also gone into communities to spread the word.
+                </p>
+            </div>
+
+            <div class="info-card">
+                <h2>How I Will Accomplish This Project: The SIR Model</h2>
+                <p>
+                    In order to accomplish this project, I will need to use the SIR model. The SIR model, invented by <strong>William O. Kermack and A. G. McKendrick</strong>, is a mathematical framework for how a disease moves around over time in a population. It puts people into 1 of 3 groups: Susceptible to the virus, Infected by the virus, and Recovered and now immune to the virus. This is how the simulation generates live mathematical data.
+                </p>
+                <div class="sir-badges">
+                    <div class="sir-pill" style="border-color: #3b82f6;">
+                        <strong>S — Susceptible</strong><br>Healthy people who have no immunity and can catch the virus.
+                    </div>
+                    <div class="sir-pill" style="border-color: #ef4444;">
+                        <strong>I — Infected</strong><br>People currently sick who can spread the germ to others.
+                    </div>
+                    <div class="sir-pill" style="border-color: #22c55e;">
+                        <strong>R — Recovered</strong><br>People who recovered or were vaccinated and are now immune.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Smaller Sources Footer at Bottom (Websites Only Here) -->
+        <div class="sources-footer">
+            <h3>Sources</h3>
+            <p>
+                CIDRAP.edu, PubMed Central.gov, 360info.org, CDC.gov, Stockton.edu, and Western Kentucky University.
+            </p>
+        </div>
+    </div>
+
+    <!-- SECTION 3: ADULT / ANALYTICAL LAB -->
+    <div id="adult-lab" class="section-page">
+        <div class="app-box">
+            <h2 style="margin-top: 0; color: var(--accent); font-size: 1.6rem;">📊 Disease Spread & Math Data (Analytical SIR Explorer)</h2>
+            <p style="color: #e2e8f0; font-size: 1.05rem; margin-bottom: 22px; line-height: 1.6;">
+                Explore how epidemiological variables shape an epidemic curve. Compare real-world diseases or adjust the sliders below to observe how <strong>non-pharmaceutical interventions</strong> (masks, distancing) and <strong>herd immunity</strong> flatten the infection curve below hospital capacity.
+            </p>
+
+            <div class="grid-2col">
+                <div>
+                    <div class="panel">
+                        <h3>Model Parameters</h3>
+                        <label>Real-World Disease Preset:</label>
+                        <select id="lab-disease">
+                            <option value="covid" selected>COVID-19 (β = 0.30, γ = 0.10)</option>
+                            <option value="flu">Seasonal Flu (β = 0.21, γ = 0.15)</option>
+                            <option value="measles">Measles (β = 0.85, γ = 0.07)</option>
+                            <option value="custom">Custom Parameters</option>
+                        </select>
+
+                        <label>Population Size (N): <span id="lab-pop-val">1000</span></label>
+                        <input type="range" id="lab-pop" min="200" max="10000" step="100" value="1000">
+
+                        <label>Transmission Rate (β): <span id="lab-trans-val">0.30</span></label>
+                        <input type="range" id="lab-trans" min="0.05" max="1.00" step="0.01" value="0.30">
+
+                        <label>Recovery Rate (γ): <span id="lab-recov-val">0.10</span></label>
+                        <input type="range" id="lab-recov" min="0.02" max="0.50" step="0.01" value="0.10">
+
+                        <label>Initial Vaccinated / Immune: <span id="lab-vax-val">0</span>%</label>
+                        <input type="range" id="lab-vax" min="0" max="90" step="5" value="0">
+                    </div>
+
+                    <div class="panel">
+                        <h3>Prevention Scenarios</h3>
+                        <button class="preset-btn btn-scenario-none" id="lab-btn-none">
+                            <span>🚨 No Interventions</span>
+                            <span>Baseline</span>
+                        </button>
+                        <button class="preset-btn btn-scenario-mask" id="lab-btn-mask">
+                            <span>😷 Masks & Distancing</span>
+                            <span>-50% β</span>
+                        </button>
+                        <button class="preset-btn btn-scenario-herd" id="lab-btn-herd">
+                            <span>💉 Masks + Herd Immunity</span>
+                            <span>60% Vax</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="panel">
+                        <canvas id="labChart" width="760" height="390"></canvas>
+                    </div>
+                    <div class="panel" id="lab-explanation" style="line-height: 1.75; font-size: 1.03rem;">
+                        Loading Python epidemiological model...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 4: KIDS GAME ("OUTBREAK COMMANDER") -->
+    <div id="kids-game" class="section-page">
+        <div class="app-box">
+            <div class="hud-bar">
+                <h2 style="margin: 0; color: var(--accent); font-size: 1.6rem;">🎮 Outbreak Commander</h2>
+                <div class="hud-stats">
+                    <div class="stat-pill">📅 Day: <span id="hud-day" style="color:#facc15;">0 / 60</span></div>
+                    <div class="stat-pill">💰 Budget: <span id="hud-budget" style="color:#4ade80;">$90</span></div>
+                    <div class="stat-pill">😊 Happiness: <span id="hud-happy" style="color:#f472b6;">80%</span></div>
+                </div>
+            </div>
+
+            <div class="news-ticker" id="news-ticker">
+                📢 MISSION: Keep active cases below the orange Hospital Limit AND keep Citizen Happiness above 20%!
+            </div>
+
+            <div class="grid-2col">
+                <!-- Left Game Controls -->
+                <div>
+                    <div class="panel">
+                        <h3>1. Choose Community & Difficulty</h3>
+                        <label>Community Size:</label>
+                        <select id="game-location">
+                            <option value="town" selected>🏡 Small Town (60 People | $90 Budget | 25% Beds)</option>
+                            <option value="city">🏙️ Big City (150 People | $140 Budget | 15% Beds)</option>
+                        </select>
+
+                        <label>Outbreak Difficulty:</label>
+                        <select id="game-disease">
+                            <option value="flu">Level 1: Seasonal Flu (Easy)</option>
+                            <option value="covid" selected>Level 2: COVID-19 (Medium)</option>
+                            <option value="measles">Level 3: Measles (Hard)</option>
+                        </select>
+
+                        <button class="action-btn btn-start" id="btn-new-round">▶ Start / Restart Simulation</button>
+                    </div>
+
+                    <div class="panel">
+                        <h3>2. Deploy Public Health Actions</h3>
+                        <button class="action-btn btn-mask" id="act-masks">
+                            <span>😷 Free Mask Drive</span>
+                            <span class="tag-group"><span class="tag">-$25</span><span class="tag">-5% 😊</span></span>
+                        </button>
+                        <button class="action-btn btn-dist" id="act-dist">
+                            <span>↔️ Social Distancing</span>
+                            <span class="tag-group"><span class="tag">-$30</span><span class="tag">-20% 😊</span></span>
+                        </button>
+                        <button class="action-btn btn-vax" id="act-vax">
+                            <span>💉 Vaccine Clinic (+25%)</span>
+                            <span class="tag-group"><span class="tag">-$40</span><span class="tag">+5% 😊</span></span>
+                        </button>
+                        <button class="action-btn btn-hosp" id="act-hosp">
+                            <span>🏥 Expand Hospital (+10%)</span>
+                            <span class="tag-group"><span class="tag">-$35</span><span class="tag">+10% 😊</span></span>
+                        </button>
+                        <button class="action-btn btn-morale" id="act-morale">
+                            <span>🎉 Community Support Event</span>
+                            <span class="tag-group"><span class="tag">-$20</span><span class="tag">+25% 😊</span></span>
+                        </button>
+                    </div>
+
+                    <div class="score-banner" id="score-banner">
+                        <div style="font-size:0.88rem; color:#94a3b8;">FINAL COMMANDER GRADE</div>
+                        <div class="grade" id="final-grade">A</div>
+                        <div id="final-summary" style="font-size: 0.92rem; color: #cbd5e1; margin: 8px 0;"></div>
+                        <div id="badge-list"></div>
+                    </div>
+                </div>
+
+                <!-- Right Live Views -->
+                <div class="visuals-split">
+                    <div class="panel">
+                        <h3 id="town-title" style="text-align:center;">🏡 Live Community View</h3>
+                        <canvas id="dotCanvas" width="420" height="400"></canvas>
+                    </div>
+                    <div class="panel">
+                        <h3 style="text-align:center;">📈 Live SIR Outbreak Chart</h3>
+                        <canvas id="sirChart" width="440" height="400"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Pure JavaScript Tab Switcher for Instant Response -->
+<script>
+function showTab(tabId, btnElement) {
+    document.querySelectorAll('.section-page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    if (btnElement) btnElement.classList.add('active');
+}
+
+function showTabById(tabId) {
+    const btns = document.querySelectorAll('.tab-btn');
+    const map = { 'cover': 0, 'background': 1, 'adult-lab': 2, 'kids-game': 3 };
+    showTab(tabId, btns[map[tabId]]);
+}
+</script>
+
+<!-- Pure Python Simulation Engine -->
+<script type="py">
+import random
+import math
+from pyscript import document, when
+from pyodide.ffi import create_proxy
+from js import setInterval
+
+# ==========================================
+# PART A: ADULT ANALYTICAL SIR LAB
+# ==========================================
+def run_sir_math(N, beta, gamma, vax_pct, days=80):
+    immune_start = int(N * (vax_pct / 100.0))
+    I = 1
+    S = max(0, N - immune_start - I)
+    R = immune_start
+
+    s_list, i_list, r_list = [], [], []
+    for _ in range(days + 1):
+        s_list.append(S)
+        i_list.append(I)
+        r_list.append(R)
+
+        new_inf = beta * S * (I / N)
+        new_rec = gamma * I
+
+        S -= new_inf
+        I += new_inf - new_rec
+        R += new_rec
+
+    return s_list, i_list, r_list
+
+def update_adult_lab(event=None):
+    N = int(document.getElementById("lab-pop").value)
+    beta = float(document.getElementById("lab-trans").value)
+    gamma = float(document.getElementById("lab-recov").value)
+    vax = int(document.getElementById("lab-vax").value)
+
+    document.getElementById("lab-pop-val").innerText = str(N)
+    document.getElementById("lab-trans-val").innerText = f"{beta:.2f}"
+    document.getElementById("lab-recov-val").innerText = f"{gamma:.2f}"
+    document.getElementById("lab-vax-val").innerText = str(vax)
+
+    days = 80
+    s_list, i_list, r_list = run_sir_math(N, beta, gamma, vax, days)
+
+    canvas = document.getElementById("labChart")
+    ctx = canvas.getContext("2d")
+    w, h = canvas.width, canvas.height
+    ctx.clearRect(0, 0, w, h)
+
+    left, right, top, bottom = 62, w - 24, 42, h - 44
+    plot_w, plot_h = right - left, bottom - top
+
+    # Grid
+    ctx.strokeStyle = "#e2e8f0"
+    ctx.fillStyle = "#475569"
+    ctx.font = "12px sans-serif"
+    for step in range(6):
+        frac = step / 5
+        y = bottom - frac * plot_h
+        ctx.beginPath()
+        ctx.moveTo(left, y)
+        ctx.lineTo(right, y)
+        ctx.stroke()
+        ctx.fillText(str(int(frac * N)), 10, y + 4)
+
+    for step in range(5):
+        frac = step / 4
+        x = left + frac * plot_w
+        ctx.fillText(f"Day {int(frac * days)}", x - 16, bottom + 22)
+
+    # Axes
+    ctx.strokeStyle = "#334155"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(left, top)
+    ctx.lineTo(left, bottom)
+    ctx.lineTo(right, bottom)
+    ctx.stroke()
+
+    # Hospital Capacity (20%)
+    cap_y = bottom - 0.20 * plot_h
+    ctx.strokeStyle = "#f59e0b"
+    ctx.setLineDash([6, 4])
+    ctx.beginPath()
+    ctx.moveTo(left, cap_y)
+    ctx.lineTo(right, cap_y)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = "#d97706"
+    ctx.fillText("Hospital Capacity Threshold (20%)", right - 205, cap_y - 7)
+
+    def draw_curve(data, color):
+        ctx.strokeStyle = color
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        for d, val in enumerate(data):
+            x = left + (d / days) * plot_w
+            y = bottom - (val / N) * plot_h
+            if d == 0:
+                ctx.moveTo(x, y)
+            else:
+                ctx.lineTo(x, y)
+        ctx.stroke()
+
+    draw_curve(s_list, "#2563eb")
+    draw_curve(i_list, "#dc2626")
+    draw_curve(r_list, "#16a34a")
+
+    # Legend
+    items = [("Susceptible (S)", "#2563eb"), ("Infected (I)", "#dc2626"), ("Recovered (R)", "#16a34a")]
+    lx = left + 10
+    for label, color in items:
+        ctx.fillStyle = color
+        ctx.fillRect(lx, 12, 13, 13)
+        ctx.fillStyle = "#1e293b"
+        ctx.fillText(label, lx + 18, 23)
+        lx += 130
+
+    # Written Analytical Summary for Adults
+    r0 = beta / gamma if gamma > 0 else 0
+    herd_thresh = max(0.0, (1.0 - (1.0 / r0)) * 100) if r0 > 1 else 0.0
+    peak_sick = int(max(i_list))
+    peak_pct = (peak_sick / N) * 100
+    peak_day = i_list.index(max(i_list))
+    total_inf = int((N - int(N * (vax / 100.0))) - s_list[-1])
+
+    status_msg = (
+        "<strong>Healthcare System Status:</strong> <span style='color:#f87171;'>OVERWHELMED</span> (Peak exceeds 20% hospital capacity)."
+        if peak_pct > 20 else
+        "<strong>Healthcare System Status:</strong> <span style='color:#4ade80;'>MANAGED</span> (Curve flattened within hospital capacity)."
+    )
+
+    document.getElementById("lab-explanation").innerHTML = (
+        f"<strong>Mathematical Analysis:</strong><br>"
+        f"• <strong>Basic Reproduction Number (R₀):</strong> <code>{r0:.2f}</code> — Each infected person spreads the virus to an average of {r0:.2f} others.<br>"
+        f"• <strong>Herd Immunity Threshold:</strong> <code>{herd_thresh:.1f}%</code> of the population must be immune to stop sustained transmission.<br>"
+        f"• <strong>Peak Outbreak:</strong> <code>{peak_sick:,}</code> active cases ({peak_pct:.1f}% of population) on <strong>Day {peak_day}</strong>.<br>"
+        f"• <strong>Cumulative Infections:</strong> <code>{total_inf:,}</code> people infected over 80 days.<br>"
+        f"• {status_msg}"
+    )
+
+@when("change", "#lab-disease")
+def on_lab_disease(event):
+    val = document.getElementById("lab-disease").value
+    if val == "flu":
+        document.getElementById("lab-trans").value = "0.21"
+        document.getElementById("lab-recov").value = "0.15"
+    elif val == "covid":
+        document.getElementById("lab-trans").value = "0.30"
+        document.getElementById("lab-recov").value = "0.10"
+    elif val == "measles":
+        document.getElementById("lab-trans").value = "0.85"
+        document.getElementById("lab-recov").value = "0.07"
+    update_adult_lab()
+
+@when("input", "#lab-pop")
+@when("input", "#lab-trans")
+@when("input", "#lab-recov")
+@when("input", "#lab-vax")
+def on_lab_slider(event):
+    document.getElementById("lab-disease").value = "custom"
+    update_adult_lab()
+
+@when("click", "#lab-btn-none")
+def lab_none(event):
+    document.getElementById("lab-trans").value = "0.35"
+    document.getElementById("lab-vax").value = "0"
+    update_adult_lab()
+
+@when("click", "#lab-btn-mask")
+def lab_mask(event):
+    document.getElementById("lab-trans").value = "0.17"
+    document.getElementById("lab-vax").value = "0"
+    update_adult_lab()
+
+@when("click", "#lab-btn-herd")
+def lab_herd(event):
+    document.getElementById("lab-trans").value = "0.17"
+    document.getElementById("lab-vax").value = "60"
+    update_adult_lab()
+
+
+# ==========================================
+# PART B: KIDS GAME ("OUTBREAK COMMANDER")
+# ==========================================
+MAX_DAYS = 60
+dots = []
+s_history, i_history, r_history = [], [], []
+day_counter = 0.0
+budget = 90
+happiness = 80
+num_citizens = 60
+hospital_cap_pct = 0.25
+base_beta = 0.34
+base_gamma = 0.10
+masks_active = False
+distancing_active = False
+hospital_overwhelmed = False
+round_finished = False
+revolt_triggered = False
+
+def start_game_round(event=None):
+    global dots, s_history, i_history, r_history, day_counter, budget, happiness
+    global num_citizens, hospital_cap_pct, base_beta, base_gamma
+    global masks_active, distancing_active, hospital_overwhelmed, round_finished, revolt_triggered
+
+    loc = document.getElementById("game-location").value
+    if loc == "town":
+        num_citizens = 60
+        budget = 90
+        hospital_cap_pct = 0.25
+        speed = 1.7
+        document.getElementById("town-title").innerText = "🏡 Small Town View (60 Citizens)"
+    else:
+        num_citizens = 150
+        budget = 140
+        hospital_cap_pct = 0.15
+        speed = 2.4
+        document.getElementById("town-title").innerText = "🏙️ Big City View (150 Citizens)"
+
+    dis = document.getElementById("game-disease").value
+    if dis == "flu":
+        base_beta, base_gamma = 0.22, 0.14
+    elif dis == "covid":
+        base_beta, base_gamma = 0.34, 0.10
+    else:
+        base_beta, base_gamma = 0.68, 0.08
+
+    happiness = 80
+    masks_active = False
+    distancing_active = False
+    hospital_overwhelmed = False
+    round_finished = False
+    revolt_triggered = False
+    day_counter = 0.0
+    s_history, i_history, r_history = [], [], []
+
+    document.getElementById("score-banner").style.display = "none"
+    document.getElementById("act-masks").disabled = False
+    document.getElementById("act-dist").disabled = False
+    document.getElementById("act-hosp").disabled = False
+    update_game_hud()
+
+    place_name = "Small Town" if loc == "town" else "Big City"
+    set_news(f"🚨 ALERT: Outbreak started in {place_name}! Protect hospitals AND keep Happiness above 20%!")
+
+    dots = []
+    for idx in range(num_citizens):
+        angle = random.uniform(0, 2 * math.pi)
+        dots.append({
+            "x": random.uniform(18, 402),
+            "y": random.uniform(38, 382),
+            "vx": math.cos(angle) * speed,
+            "vy": math.sin(angle) * speed,
+            "state": "I" if idx == 0 else "S",
+            "masked": False
+        })
+
+def set_news(msg):
+    document.getElementById("news-ticker").innerText = msg
+
+def change_happiness(delta):
+    global happiness, revolt_triggered
+    happiness = max(0, min(100, happiness + delta))
+    if happiness < 20 and not revolt_triggered:
+        revolt_triggered = True
+        set_news("😡 LOW HAPPINESS ALERT! Citizens are tired of restrictions and ignoring rules (+Spread)!")
+
+def update_game_hud():
+    document.getElementById("hud-day").innerText = f"{int(day_counter)} / {MAX_DAYS}"
+    document.getElementById("hud-budget").innerText = f"${budget}"
+    happy_el = document.getElementById("hud-happy")
+    happy_el.innerText = f"{happiness}%"
+    happy_el.style.color = "#f87171" if happiness < 25 else "#f472b6"
+
+    document.getElementById("act-vax").disabled = (budget < 40 or round_finished)
+    document.getElementById("act-morale").disabled = (budget < 20 or round_finished)
+    if not masks_active:
+        document.getElementById("act-masks").disabled = (budget < 25 or round_finished)
+    if not distancing_active:
+        document.getElementById("act-dist").disabled = (budget < 30 or round_finished)
+
+@when("click", "#act-masks")
+def game_masks(event):
+    global budget, masks_active, base_beta
+    if budget >= 25 and not masks_active:
+        budget -= 25
+        masks_active = True
+        document.getElementById("act-masks").disabled = True
+        base_beta *= 0.55
+        for d in dots:
+            d["masked"] = True
+        change_happiness(-5)
+        set_news("😷 MASKS DISTRIBUTED! Spread cut by 45% (-5% Happiness).")
+        update_game_hud()
+
+@when("click", "#act-dist")
+def game_dist(event):
+    global budget, distancing_active
+    if budget >= 30 and not distancing_active:
+        budget -= 30
+        distancing_active = True
+        document.getElementById("act-dist").disabled = True
+        for d in dots:
+            d["vx"] *= 0.45
+            d["vy"] *= 0.45
+        change_happiness(-20)
+        set_news("↔️ SOCIAL DISTANCING ACTIVE! Movement slowed (-20% Happiness).")
+        update_game_hud()
+
+@when("click", "#act-vax")
+def game_vax(event):
+    global budget
+    if budget >= 40:
+        budget -= 40
+        healthy = [d for d in dots if d["state"] == "S"]
+        random.shuffle(healthy)
+        count = max(1, int(num_citizens * 0.25))
+        vaccinated = 0
+        for d in healthy[:count]:
+            d["state"] = "R"
+            vaccinated += 1
+        change_happiness(+5)
+        set_news(f"💉 VACCINE CLINIC! {vaccinated} citizens immunized (+5% Happiness)!")
+        update_game_hud()
+
+@when("click", "#act-hosp")
+def game_hosp(event):
+    global budget, hospital_cap_pct
+    if budget >= 35:
+        budget -= 35
+        hospital_cap_pct = min(0.50, hospital_cap_pct + 0.10)
+        document.getElementById("act-hosp").disabled = True
+        change_happiness(+10)
+        set_news(f"🏥 FIELD HOSPITAL BUILT! Capacity raised to {int(hospital_cap_pct*100)}% (+10% Happiness)!")
+        update_game_hud()
+
+@when("click", "#act-morale")
+def game_morale(event):
+    global budget
+    if budget >= 20:
+        budget -= 20
+        change_happiness(+25)
+        set_news("🎉 COMMUNITY SUPPORT EVENT! Citizens feel encouraged (+25% Happiness)!")
+        update_game_hud()
+
+@when("click", "#btn-new-round")
+@when("change", "#game-location")
+@when("change", "#game-disease")
+def restart_game_trigger(event):
+    start_game_round()
+
+def finish_game():
+    global round_finished
+    round_finished = True
+    update_game_hud()
+
+    never_sick_pct = int((sum(1 for d in dots if d["state"] == "S") / num_citizens) * 100)
+    peak_sick_pct = int((max(i_history) / num_citizens) * 100) if i_history else 0
+
+    if not hospital_overwhelmed and happiness >= 60 and peak_sick_pct <= 15:
+        grade = "S+"
+    elif not hospital_overwhelmed and happiness >= 40:
+        grade = "A"
+    elif peak_sick_pct <= 35 and happiness >= 25:
+        grade = "B"
+    elif peak_sick_pct <= 55:
+        grade = "C"
+    else:
+        grade = "F"
+
+    badges = []
+    if not hospital_overwhelmed:
+        badges.append("🏆 Curve Flattener")
+    if happiness >= 70:
+        badges.append("😊 Beloved Leader")
+    if budget >= 20:
+        badges.append("💰 Smart Saver")
+    if never_sick_pct >= 45:
+        badges.append("🛡️ Town Protector")
+    if not badges:
+        badges.append("🧪 Balance Masks + Happiness!")
+
+    document.getElementById("final-grade").innerText = grade
+    document.getElementById("final-summary").innerText = (
+        f"Peak Sick: {peak_sick_pct}% | Healthy Saved: {never_sick_pct}% | Happiness: {happiness}% | Budget Left: ${budget}"
+    )
+    document.getElementById("badge-list").innerHTML = "".join(
+        f"<span class='badge'>{b}</span>" for b in badges
+    )
+    document.getElementById("score-banner").style.display = "block"
+    set_news(f"🏁 OUTBREAK ENDED! Grade: {grade}. Switch between Small Town & Big City to compare!")
+
+def game_loop():
+    global day_counter, hospital_overwhelmed
+    if round_finished:
+        return
+
+    day_counter += 0.14
+    if day_counter >= MAX_DAYS:
+        day_counter = MAX_DAYS
+        finish_game()
+        return
+
+    # Mid-game event at Day 25
+    if 24.9 < day_counter <= 25.05:
+        set_news("🎉 WEEKEND GATHERING! Citizens are mingling more (+5% Happiness, faster movement)!")
+        change_happiness(+5)
+        for d in dots:
+            d["vx"] *= 1.2
+            d["vy"] *= 1.2
+
+    w, h = 420, 400
+    for d in dots:
+        d["x"] += d["vx"]
+        d["y"] += d["vy"]
+        if d["x"] <= 9 or d["x"] >= w - 9:
+            d["vx"] *= -1
+        if d["y"] <= 30 or d["y"] >= h - 9:
+            d["vy"] *= -1
+
+    morale_penalty = 1.45 if happiness < 20 else 1.0
+    effective_beta = base_beta * morale_penalty
+
+    radius = 11 if distancing_active else 15
+    inf_prob = min(0.85, effective_beta * 0.45)
+    rec_prob = base_gamma * 0.045
+
+    for i in range(len(dots)):
+        if dots[i]["state"] == "I":
+            for j in range(len(dots)):
+                if dots[j]["state"] == "S":
+                    dx = dots[i]["x"] - dots[j]["x"]
+                    dy = dots[i]["y"] - dots[j]["y"]
+                    if dx * dx + dy * dy <= radius * radius:
+                        if random.random() < inf_prob:
+                            dots[j]["state"] = "I"
+            if random.random() < rec_prob:
+                dots[i]["state"] = "R"
+
+    s_cnt = sum(1 for d in dots if d["state"] == "S")
+    i_cnt = sum(1 for d in dots if d["state"] == "I")
+    r_cnt = sum(1 for d in dots if d["state"] == "R")
+
+    if i_cnt > hospital_cap_pct * num_citizens:
+        hospital_overwhelmed = True
+
+    s_history.append(s_cnt)
+    i_history.append(i_cnt)
+    r_history.append(r_cnt)
+
+    update_game_hud()
+    draw_community(s_cnt, i_cnt, r_cnt)
+    draw_game_chart()
+
+    if i_cnt == 0 and day_counter > 5:
+        finish_game()
+
+def draw_community(s_cnt, i_cnt, r_cnt):
+    canvas = document.getElementById("dotCanvas")
+    ctx = canvas.getContext("2d")
+    ctx.clearRect(0, 0, 420, 400)
+
+    ctx.fillStyle = "#0f172a"
+    ctx.fillRect(0, 0, 420, 28)
+    ctx.fillStyle = "#f8fafc"
+    ctx.font = "bold 12px sans-serif"
+    ctx.fillText(f"🔵 Healthy: {s_cnt}     🔴 Sick: {i_cnt}     🟢 Immune: {r_cnt}", 22, 18)
+
+    colors = {"S": "#2563eb", "I": "#dc2626", "R": "#16a34a"}
+    dot_r = 4.5 if num_citizens > 100 else 5.5
+
+    for d in dots:
+        if d["state"] == "I":
+            ctx.fillStyle = "rgba(220, 38, 38, 0.15)"
+            ctx.beginPath()
+            ctx.arc(d["x"], d["y"], 13, 0, 2 * math.pi)
+            ctx.fill()
+
+        ctx.fillStyle = colors[d["state"]]
+        ctx.beginPath()
+        ctx.arc(d["x"], d["y"], dot_r, 0, 2 * math.pi)
+        ctx.fill()
+
+        if d["masked"]:
+            ctx.strokeStyle = "#ffffff"
+            ctx.lineWidth = 1.5
+            ctx.stroke()
+
+def draw_game_chart():
+    canvas = document.getElementById("sirChart")
+    ctx = canvas.getContext("2d")
+    w, h = canvas.width, canvas.height
+    ctx.clearRect(0, 0, w, h)
+
+    left, right, top, bottom = 46, w - 18, 38, h - 38
+    plot_w, plot_h = right - left, bottom - top
+
+    ctx.strokeStyle = "#e2e8f0"
+    ctx.fillStyle = "#475569"
+    ctx.font = "12px sans-serif"
+    for step in range(6):
+        frac = step / 5
+        y = bottom - frac * plot_h
+        ctx.beginPath()
+        ctx.moveTo(left, y)
+        ctx.lineTo(right, y)
+        ctx.stroke()
+        ctx.fillText(f"{int(frac * 100)}%", 8, y + 4)
+
+    ctx.strokeStyle = "#334155"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(left, top)
+    ctx.lineTo(left, bottom)
+    ctx.lineTo(right, bottom)
+    ctx.stroke()
+
+    cap_y = bottom - hospital_cap_pct * plot_h
+    ctx.strokeStyle = "#f59e0b"
+    ctx.setLineDash([6, 4])
+    ctx.beginPath()
+    ctx.moveTo(left, cap_y)
+    ctx.lineTo(right, cap_y)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = "#d97706"
+    ctx.fillText(f"Hospital Limit ({int(hospital_cap_pct*100)}%)", right - 125, cap_y - 6)
+
+    if len(i_history) < 2:
+        return
+
+    max_pts = max(len(i_history), 60)
+    def draw_series(series, color):
+        ctx.strokeStyle = color
+        ctx.lineWidth = 2.8
+        ctx.beginPath()
+        for idx, val in enumerate(series):
+            x = left + (idx / max_pts) * plot_w
+            y = bottom - (val / num_citizens) * plot_h
+            if idx == 0:
+                ctx.moveTo(x, y)
+            else:
+                ctx.lineTo(x, y)
+        ctx.stroke()
+
+    draw_series(s_history, "#2563eb")
+    draw_series(i_history, "#dc2626")
+    draw_series(r_history, "#16a34a")
+
+    ctx.fillStyle = "#2563eb"; ctx.fillRect(left + 6, 12, 11, 11)
+    ctx.fillStyle = "#1e293b"; ctx.fillText("Healthy", left + 22, 22)
+    ctx.fillStyle = "#dc2626"; ctx.fillRect(left + 80, 12, 11, 11)
+    ctx.fillStyle = "#1e293b"; ctx.fillText("Infected", left + 96, 22)
+    ctx.fillStyle = "#16a34a"; ctx.fillRect(left + 158, 12, 11, 11)
+    ctx.fillStyle = "#1e293b"; ctx.fillText("Immune", left + 174, 22)
+
+# Boot both sections on load
+update_adult_lab()
+start_game_round()
+loop_proxy = create_proxy(game_loop)
+setInterval(loop_proxy, 45)
+</script>
+
+</body>
+</html>
