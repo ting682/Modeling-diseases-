@@ -768,4 +768,316 @@ def start_game_round(event=None):
             "y": random.uniform(38, 362),
             "vx": math.cos(angle) * speed,
             "vy": math.sin(angle) * speed,
-            "state": "I" if idx
+            "state": "I" if idx == 0 else "S",
+            "masked": False
+        })
+
+def set_news(msg):
+    document.getElementById("news-ticker").innerText = msg
+
+def change_happiness(delta):
+    global happiness, revolt_triggered
+    happiness = max(0, min(100, happiness + delta))
+    if happiness < 20 and not revolt_triggered:
+        revolt_triggered = True
+        set_news("😡 LOW HAPPINESS ALERT! Citizens are tired of restrictions and ignoring rules (+Spread)!")
+
+def update_game_hud():
+    document.getElementById("hud-day").innerText = f"{int(day_counter)} / {MAX_DAYS}"
+    document.getElementById("hud-budget").innerText = f"${budget}"
+    happy_el = document.getElementById("hud-happy")
+    happy_el.innerText = f"{happiness}%"
+    happy_el.style.color = "#f87171" if happiness < 25 else "#f472b6"
+
+    document.getElementById("act-vax").disabled = (budget < 40 or round_finished)
+    document.getElementById("act-morale").disabled = (budget < 20 or round_finished)
+    if not masks_active:
+        document.getElementById("act-masks").disabled = (budget < 25 or round_finished)
+    if not distancing_active:
+        document.getElementById("act-dist").disabled = (budget < 30 or round_finished)
+
+@when("click", "#act-masks")
+def game_masks(event):
+    global budget, masks_active, base_beta
+    if budget >= 25 and not masks_active:
+        budget -= 25
+        masks_active = True
+        document.getElementById("act-masks").disabled = True
+        base_beta *= 0.55
+        for d in dots:
+            d["masked"] = True
+        change_happiness(-5)
+        set_news("😷 MASKS DISTRIBUTED! Spread cut by 45% (-5% Happiness).")
+        update_game_hud()
+
+@when("click", "#act-dist")
+def game_dist(event):
+    global budget, distancing_active
+    if budget >= 30 and not distancing_active:
+        budget -= 30
+        distancing_active = True
+        document.getElementById("act-dist").disabled = True
+        for d in dots:
+            d["vx"] *= 0.45
+            d["vy"] *= 0.45
+        change_happiness(-20)
+        set_news("↔️ SOCIAL DISTANCING ACTIVE! Movement slowed (-20% Happiness).")
+        update_game_hud()
+
+@when("click", "#act-vax")
+def game_vax(event):
+    global budget
+    if budget >= 40:
+        budget -= 40
+        healthy = [d for d in dots if d["state"] == "S"]
+        random.shuffle(healthy)
+        count = max(1, int(num_citizens * 0.25))
+        vaccinated = 0
+        for d in healthy[:count]:
+            d["state"] = "R"
+            vaccinated += 1
+        change_happiness(+5)
+        set_news(f"💉 VACCINE CLINIC! {vaccinated} citizens immunized (+5% Happiness)!")
+        update_game_hud()
+
+@when("click", "#act-hosp")
+def game_hosp(event):
+    global budget, hospital_cap_pct
+    if budget >= 35:
+        budget -= 35
+        hospital_cap_pct = min(0.50, hospital_cap_pct + 0.10)
+        document.getElementById("act-hosp").disabled = True
+        change_happiness(+10)
+        set_news(f"🏥 FIELD HOSPITAL BUILT! Capacity raised to {int(hospital_cap_pct*100)}% (+10% Happiness)!")
+        update_game_hud()
+
+@when("click", "#act-morale")
+def game_morale(event):
+    global budget
+    if budget >= 20:
+        budget -= 20
+        change_happiness(+25)
+        set_news("🎉 COMMUNITY SUPPORT EVENT! Citizens feel encouraged (+25% Happiness)!")
+        update_game_hud()
+
+@when("click", "#btn-new-round")
+@when("change", "#game-location")
+@when("change", "#game-disease")
+def restart_game_trigger(event):
+    start_game_round()
+
+def finish_game():
+    global round_finished
+    round_finished = True
+    update_game_hud()
+
+    never_sick_pct = int((sum(1 for d in dots if d["state"] == "S") / num_citizens) * 100)
+    peak_sick_pct = int((max(i_history) / num_citizens) * 100) if i_history else 0
+
+    if not hospital_overwhelmed and happiness >= 60 and peak_sick_pct <= 15:
+        grade = "S+"
+    elif not hospital_overwhelmed and happiness >= 40:
+        grade = "A"
+    elif peak_sick_pct <= 35 and happiness >= 25:
+        grade = "B"
+    elif peak_sick_pct <= 55:
+        grade = "C"
+    else:
+        grade = "F"
+
+    badges = []
+    if not hospital_overwhelmed:
+        badges.append("🏆 Curve Flattener")
+    if happiness >= 70:
+        badges.append("😊 Beloved Leader")
+    if budget >= 20:
+        badges.append("💰 Smart Saver")
+    if never_sick_pct >= 45:
+        badges.append("🛡️ Town Protector")
+    if not badges:
+        badges.append("🧪 Balance Masks + Happiness!")
+
+    document.getElementById("final-grade").innerText = grade
+    document.getElementById("final-summary").innerText = (
+        f"Peak Sick: {peak_sick_pct}% | Healthy Saved: {never_sick_pct}% | Happiness: {happiness}% | Budget Left: ${budget}"
+    )
+    document.getElementById("badge-list").innerHTML = "".join(
+        f"<span class='badge'>{b}</span>" for b in badges
+    )
+    document.getElementById("score-banner").style.display = "block"
+    set_news(f"🏁 OUTBREAK ENDED! Grade: {grade}. Switch between Small Town & Big City to compare!")
+
+def game_loop():
+    global day_counter, hospital_overwhelmed
+    if round_finished:
+        return
+
+    day_counter += 0.14
+    if day_counter >= MAX_DAYS:
+        day_counter = MAX_DAYS
+        finish_game()
+        return
+
+    # Mid-game event at Day 25
+    if 24.9 < day_counter <= 25.05:
+        set_news("🎉 WEEKEND GATHERING! Citizens are mingling more (+5% Happiness, faster movement)!")
+        change_happiness(+5)
+        for d in dots:
+            d["vx"] *= 1.2
+            d["vy"] *= 1.2
+
+    w, h = 400, 380
+    for d in dots:
+        d["x"] += d["vx"]
+        d["y"] += d["vy"]
+        if d["x"] <= 9 or d["x"] >= w - 9:
+            d["vx"] *= -1
+        if d["y"] <= 30 or d["y"] >= h - 9:
+            d["vy"] *= -1
+
+    # Low happiness causes people to ignore rules -> higher spread
+    morale_penalty = 1.45 if happiness < 20 else 1.0
+    effective_beta = base_beta * morale_penalty
+
+    radius = 11 if distancing_active else 15
+    inf_prob = min(0.85, effective_beta * 0.45)
+    rec_prob = base_gamma * 0.045
+
+    for i in range(len(dots)):
+        if dots[i]["state"] == "I":
+            for j in range(len(dots)):
+                if dots[j]["state"] == "S":
+                    dx = dots[i]["x"] - dots[j]["x"]
+                    dy = dots[i]["y"] - dots[j]["y"]
+                    if dx * dx + dy * dy <= radius * radius:
+                        if random.random() < inf_prob:
+                            dots[j]["state"] = "I"
+            if random.random() < rec_prob:
+                dots[i]["state"] = "R"
+
+    s_cnt = sum(1 for d in dots if d["state"] == "S")
+    i_cnt = sum(1 for d in dots if d["state"] == "I")
+    r_cnt = sum(1 for d in dots if d["state"] == "R")
+
+    if i_cnt > hospital_cap_pct * num_citizens:
+        hospital_overwhelmed = True
+
+    s_history.append(s_cnt)
+    i_history.append(i_cnt)
+    r_history.append(r_cnt)
+
+    update_game_hud()
+    draw_community(s_cnt, i_cnt, r_cnt)
+    draw_game_chart()
+
+    if i_cnt == 0 and day_counter > 5:
+        finish_game()
+
+def draw_community(s_cnt, i_cnt, r_cnt):
+    canvas = document.getElementById("dotCanvas")
+    ctx = canvas.getContext("2d")
+    ctx.clearRect(0, 0, 400, 380)
+
+    ctx.fillStyle = "#0f172a"
+    ctx.fillRect(0, 0, 400, 26)
+    ctx.fillStyle = "#f8fafc"
+    ctx.font = "bold 11px sans-serif"
+    ctx.fillText(f"🔵 Healthy: {s_cnt}    🔴 Sick: {i_cnt}    🟢 Immune: {r_cnt}", 18, 17)
+
+    colors = {"S": "#2563eb", "I": "#dc2626", "R": "#16a34a"}
+    dot_r = 4.2 if num_citizens > 100 else 5.2
+
+    for d in dots:
+        if d["state"] == "I":
+            ctx.fillStyle = "rgba(220, 38, 38, 0.15)"
+            ctx.beginPath()
+            ctx.arc(d["x"], d["y"], 12, 0, 2 * math.pi)
+            ctx.fill()
+
+        ctx.fillStyle = colors[d["state"]]
+        ctx.beginPath()
+        ctx.arc(d["x"], d["y"], dot_r, 0, 2 * math.pi)
+        ctx.fill()
+
+        if d["masked"]:
+            ctx.strokeStyle = "#ffffff"
+            ctx.lineWidth = 1.4
+            ctx.stroke()
+
+def draw_game_chart():
+    canvas = document.getElementById("sirChart")
+    ctx = canvas.getContext("2d")
+    w, h = canvas.width, canvas.height
+    ctx.clearRect(0, 0, w, h)
+
+    left, right, top, bottom = 45, w - 16, 36, h - 36
+    plot_w, plot_h = right - left, bottom - top
+
+    ctx.strokeStyle = "#e2e8f0"
+    ctx.fillStyle = "#475569"
+    ctx.font = "11px sans-serif"
+    for step in range(6):
+        frac = step / 5
+        y = bottom - frac * plot_h
+        ctx.beginPath()
+        ctx.moveTo(left, y)
+        ctx.lineTo(right, y)
+        ctx.stroke()
+        ctx.fillText(f"{int(frac * 100)}%", 8, y + 4)
+
+    ctx.strokeStyle = "#334155"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(left, top)
+    ctx.lineTo(left, bottom)
+    ctx.lineTo(right, bottom)
+    ctx.stroke()
+
+    cap_y = bottom - hospital_cap_pct * plot_h
+    ctx.strokeStyle = "#f59e0b"
+    ctx.setLineDash([6, 4])
+    ctx.beginPath()
+    ctx.moveTo(left, cap_y)
+    ctx.lineTo(right, cap_y)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = "#d97706"
+    ctx.fillText(f"Hospital Limit ({int(hospital_cap_pct*100)}%)", right - 115, cap_y - 6)
+
+    if len(i_history) < 2:
+        return
+
+    max_pts = max(len(i_history), 60)
+    def draw_series(series, color):
+        ctx.strokeStyle = color
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        for idx, val in enumerate(series):
+            x = left + (idx / max_pts) * plot_w
+            y = bottom - (val / num_citizens) * plot_h
+            if idx == 0:
+                ctx.moveTo(x, y)
+            else:
+                ctx.lineTo(x, y)
+        ctx.stroke()
+
+    draw_series(s_history, "#2563eb")
+    draw_series(i_history, "#dc2626")
+    draw_series(r_history, "#16a34a")
+
+    ctx.fillStyle = "#2563eb"; ctx.fillRect(left + 6, 12, 10, 10)
+    ctx.fillStyle = "#1e293b"; ctx.fillText("Healthy", left + 20, 21)
+    ctx.fillStyle = "#dc2626"; ctx.fillRect(left + 75, 12, 10, 10)
+    ctx.fillStyle = "#1e293b"; ctx.fillText("Infected", left + 89, 21)
+    ctx.fillStyle = "#16a34a"; ctx.fillRect(left + 148, 12, 10, 10)
+    ctx.fillStyle = "#1e293b"; ctx.fillText("Immune", left + 162, 21)
+
+# Boot both sections on load
+update_adult_lab()
+start_game_round()
+loop_proxy = create_proxy(game_loop)
+setInterval(loop_proxy, 45)
+</script>
+
+</body>
+</html>
