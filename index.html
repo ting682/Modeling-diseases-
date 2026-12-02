@@ -8,764 +8,150 @@
     <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --card-dark: #1e293b;
-            --border-dark: #334155;
+            --bg-dark: #090d16;
+            --card-dark: #131c31;
+            --card-elevated: #192540;
+            --border-dark: #2c3e66;
             --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
             --text-light: #f8fafc;
             --text-muted: #94a3b8;
         }
         * { box-sizing: border-box; }
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: var(--bg-dark);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at top center, #131f3a 0%, #090d16 65%);
             color: var(--text-light);
             margin: 0;
             padding: 0;
+            min-height: 100vh;
         }
+
         /* Top Navigation Bar */
         nav {
-            background: #020617;
+            background: rgba(9, 13, 22, 0.92);
+            backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border-dark);
-            padding: 12px 20px;
+            padding: 14px 32px;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
             position: sticky;
             top: 0;
             z-index: 100;
         }
         .brand {
             font-weight: 800;
-            font-size: 1.1rem;
+            font-size: 1.25rem;
             color: var(--accent);
-            letter-spacing: 0.02em;
+            letter-spacing: 0.03em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
         .nav-tabs {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 10px;
         }
         .tab-btn {
-            background: var(--card-dark);
+            background: var(--card-elevated);
             color: var(--text-light);
             border: 1px solid var(--border-dark);
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.96rem;
             cursor: pointer;
-            transition: all 0.15s;
+            transition: all 0.18s ease;
         }
-        .tab-btn:hover { border-color: var(--accent); }
-        .tab-btn.active {
-            background: var(--accent);
-            color: #020617;
+        .tab-btn:hover {
             border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            color: #ffffff;
+            border-color: #7dd3fc;
+            box-shadow: 0 4px 14px var(--accent-glow);
         }
 
-        /* Page Container */
+        /* Full-Width Page Container */
         .page-wrap {
-            max-width: 1180px;
-            margin: 22px auto;
-            padding: 0 16px;
+            width: 95%;
+            max-width: 1520px;
+            margin: 26px auto 40px auto;
+            padding: 0 10px;
         }
         .section-page { display: none; }
-        .section-page.active { display: block; }
+        .section-page.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
         /* Cover Page Styling */
         .hero {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            border: 1px solid var(--border-dark);
-            border-radius: 16px;
-            padding: 44px 28px;
+            background: linear-gradient(145deg, #16223d 0%, #0e1628 100%);
+            border: 1px solid #364fc7;
+            border-radius: 20px;
+            padding: 44px 42px;
             text-align: center;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
         }
         .hero h1 {
-            font-size: 2.2rem;
+            font-size: 3rem;
             margin: 0 0 10px 0;
-            color: #ffffff;
+            background: linear-gradient(90deg, #ffffff, #7dd3fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
         }
         .hero .subtitle {
-            font-size: 1.15rem;
-            color: var(--accent);
-            font-weight: 600;
+            font-size: 1.35rem;
+            color: #38bdf8;
+            font-weight: 700;
             margin-bottom: 18px;
         }
-        .hero p {
-            max-width: 720px;
-            margin: 0 auto 30px auto;
-            color: #cbd5e1;
-            line-height: 1.6;
-            font-size: 1.02rem;
+        .hero p.purpose-text {
+            max-width: 880px;
+            margin: 0 auto 28px auto;
+            color: #e2e8f0;
+            line-height: 1.7;
+            font-size: 1.12rem;
         }
-        .cover-cards {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-            margin-top: 24px;
-            text-align: left;
-        }
-        @media (max-width: 850px) { .cover-cards { grid-template-columns: 1fr; } }
-        .cover-card {
-            background: var(--card-dark);
-            border: 1px solid var(--border-dark);
-            border-radius: 12px;
-            padding: 22px;
-            cursor: pointer;
-            transition: transform 0.15s, border-color 0.15s;
-        }
-        .cover-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--accent);
-        }
-        .cover-card h3 { margin: 0 0 8px 0; font-size: 1.15rem; color: var(--accent); }
-        .cover-card p { margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.5; }
 
-        /* Background Research Page */
-        .research-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
+        /* SIR Visual Showcase Box on Cover */
+        .sir-visual-box {
+            background: #0b1120;
+            border: 1px solid #2d4270;
+            border-radius: 16px;
+            padding: 22px 24px;
+            max-width: 960px;
+            margin: 0 auto 34px auto;
+            box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.08);
         }
-        @media (max-width: 850px) { .research-grid { grid-template-columns: 1fr; } }
-        .info-card {
-            background: var(--card-dark);
-            border: 1px solid var(--border-dark);
-            border-radius: 12px;
-            padding: 22px;
-            line-height: 1.65;
-        }
-        .info-card h2 { margin-top: 0; color: var(--accent); font-size: 1.25rem; }
-        .sir-badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-        .sir-pill { background: #0f172a; padding: 12px; border-radius: 8px; border-left: 4px solid var(--accent); font-size: 0.88rem; }
-
-        /* Shared App Layout (Adult Lab & Kids Game) */
-        .app-box {
-            background: var(--card-dark);
-            border: 1px solid var(--border-dark);
-            border-radius: 14px;
-            padding: 20px;
-        }
-        .grid-2col {
-            display: grid;
-            grid-template-columns: 320px 1fr;
-            gap: 20px;
-        }
-        .visuals-split {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-        }
-        @media (max-width: 960px) {
-            .grid-2col { grid-template-columns: 1fr; }
-            .visuals-split { grid-template-columns: 1fr; }
-        }
-        .panel {
-            background: #0f172a;
-            border: 1px solid var(--border-dark);
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 14px;
-        }
-        .panel h3 {
-            margin: 0 0 10px 0;
+        .sir-visual-title {
             font-size: 0.9rem;
-            color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-        label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; }
-        select, input[type="range"] { width: 100%; margin-bottom: 10px; }
-        select {
-            padding: 8px;
-            border-radius: 6px;
-            border: 1px solid #475569;
-            background: #1e293b;
-            color: white;
-            font-weight: 600;
-        }
-        canvas {
-            width: 100%;
-            height: auto;
-            display: block;
-            border-radius: 6px;
-            background: #ffffff;
-        }
-
-        /* HUD & Buttons for Kids Game */
-        .hud-bar {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 14px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border-dark);
-        }
-        .hud-stats { display: flex; flex-wrap: wrap; gap: 10px; }
-        .stat-pill {
-            background: #0f172a;
-            border: 1px solid var(--border-dark);
-            padding: 7px 12px;
-            border-radius: 8px;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
             font-weight: 700;
-            font-size: 0.9rem;
-        }
-        .news-ticker {
-            background: #334155;
-            color: #fef08a;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            margin-bottom: 14px;
-            border-left: 4px solid #facc15;
-        }
-        .action-btn {
-            width: 100%;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-            border: none;
-            border-radius: 8px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.85rem;
-            transition: transform 0.1s;
-        }
-        .action-btn:hover:not(:disabled) { transform: scale(1.02); }
-        .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-        .btn-mask { background: #0284c7; color: white; }
-        .btn-dist { background: #7c3aed; color: white; }
-        .btn-vax  { background: #059669; color: white; }
-        .btn-hosp { background: #d97706; color: white; }
-        .btn-morale { background: #db2777; color: white; }
-        .btn-start { background: #22c55e; color: #052e16; justify-content: center; font-size: 0.95rem; margin-top: 4px; }
-        .tag-group { display: flex; gap: 4px; }
-        .tag { background: rgba(0,0,0,0.32); padding: 2px 6px; border-radius: 4px; font-size: 0.76rem; }
-
-        .preset-btn {
-            width: 100%;
-            padding: 9px;
-            margin-bottom: 7px;
-            border: none;
-            border-radius: 6px;
-            font-weight: 700;
-            cursor: pointer;
-            font-size: 0.86rem;
-        }
-        .score-banner {
-            display: none;
-            background: #0f172a;
-            border: 2px solid var(--accent);
-            border-radius: 10px;
-            padding: 14px;
-            text-align: center;
-            margin-top: 10px;
-        }
-        .grade { font-size: 2.1rem; font-weight: 900; color: var(--accent); }
-        .badge { display: inline-block; background: #334155; color: #fde047; padding: 4px 8px; border-radius: 12px; font-size: 0.76rem; font-weight: 700; margin: 3px; }
-    </style>
-</head>
-<body>
-
-<!-- TOP NAVIGATION -->
-<nav>
-    <div class="brand">🛡️ MODELING OUTBREAKS</div>
-    <div class="nav-tabs">
-        <button class="tab-btn active" onclick="showTab('cover', this)">🏠 Cover Page</button>
-        <button class="tab-btn" onclick="showTab('background', this)">📚 The Background</button>
-        <button class="tab-btn" onclick="showTab('adult-lab', this)">📊 Disease Spread & Math Data</button>
-        <button class="tab-btn" onclick="showTab('kids-game', this)">🎮 Outbreak Commander</button>
-    </div>
-</nav>
-
-<div class="page-wrap">
-
-    <!-- SECTION 1: COVER PAGE -->
-    <div id="cover" class="section-page active">
-        <div class="hero">
-            <h1>Modeling Outbreaks</h1>
-            <div class="subtitle">An Interactive Disease Prevention Simulator</div>
-            <p>
-                <strong>Project Purpose:</strong> To help prevent the spread of disease by promoting public awareness
-                through an interactive simulation. Explore the science behind epidemics, test real epidemiological math,
-                or step into the shoes of a public health leader to stop an outbreak before hospitals overflow.
-            </p>
-
-            <div class="cover-cards">
-                <div class="cover-card" onclick="showTabById('background')">
-                    <h3>📚 1. The Background</h3>
-                    <p>Read the research behind why outbreaks spread, what public health workers do, and how the mathematical SIR model works.</p>
-                </div>
-                <div class="cover-card" onclick="showTabById('adult-lab')">
-                    <h3>📊 2. Disease Spread & Math Data</h3>
-                    <p><strong>Analytical Mode:</strong> Adjust transmission, recovery, and vaccination rates to study SIR curves, R₀ values, and herd immunity.</p>
-                </div>
-                <div class="cover-card" onclick="showTabById('kids-game')">
-                    <h3>🎮 3. Outbreak Commander</h3>
-                    <p><strong>Interactive Game:</strong> Manage a Small Town or Big City! Balance your budget and community happiness to defeat an epidemic.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SECTION 2: THE BACKGROUND -->
-    <div id="background" class="section-page">
-        <div class="research-grid">
-            <div class="info-card">
-                <h2>Why Outbreak Awareness Matters</h2>
-                <p>
-                    In the United States alone, about <strong>42% of people</strong> did not follow necessary public health measures during recent outbreaks (<em>CIDRAP.edu</em>). This gave viruses a much greater chance to spread rapidly through communities, slowing economic growth and straining human capital and resources (<em>PubMed Central.gov</em>).
-                </p>
-                <p>
-                    However, research shows that interactive, game-like simulations help people absorb information and think critically about cause and effect in a rewarding, memorable way (<em>360info.org</em>).
-                </p>
-                <h2>What Has Been Done So Far?</h2>
-                <p>
-                    Public health agencies have broadcast prevention guidelines across social media and digital devices (<em>PubMed Central.gov</em>), while specialized healthcare workers have visited local communities to educate residents directly (<em>CDC.gov</em>).
-                </p>
-            </div>
-
-            <div class="info-card">
-                <h2>The Mathematics: The SIR Model</h2>
-                <p>
-                    Invented in 1927 by <strong>William O. Kermack and A. G. McKendrick</strong> (<em>Stockton.edu</em>), the SIR model is an epidemiological framework that tracks how an infectious disease moves through a population over time (<em>Western Kentucky University</em>).
-                </p>
-                <div class="sir-badges">
-                    <div class="sir-pill" style="border-color: #3b82f6;">
-                        <strong>S — Susceptible</strong><br>Healthy people who have no immunity and can catch the virus.
-                    </div>
-                    <div class="sir-pill" style="border-color: #ef4444;">
-                        <strong>I — Infected</strong><br>People currently sick who can spread the germ to others.
-                    </div>
-                    <div class="sir-pill" style="border-color: #22c55e;">
-                        <strong>R — Recovered</strong><br>People who recovered or were vaccinated and are now immune.
-                    </div>
-                </div>
-                <p style="margin-top: 16px;">
-                    <strong>Key Metric — R₀ (Basic Reproduction Number):</strong> Calculated as <code>Transmission Rate ÷ Recovery Rate</code>. When <strong>R₀ is greater than 1</strong>, an outbreak grows; when prevention methods push <strong>R₀ below 1</strong>, the epidemic dies out.
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- SECTION 3: ADULT / ANALYTICAL LAB -->
-    <div id="adult-lab" class="section-page">
-        <div class="app-box">
-            <h2 style="margin-top: 0; color: var(--accent);">📊 Disease Spread & Math Data (Analytical SIR Explorer)</h2>
-            <p style="color: #cbd5e1; font-size: 0.94rem; margin-bottom: 18px;">
-                Explore how epidemiological variables shape an epidemic curve. Compare real-world diseases or adjust the sliders below to observe how <strong>non-pharmaceutical interventions</strong> (masks, distancing) and <strong>herd immunity</strong> flatten the infection curve below hospital capacity.
-            </p>
-
-            <div class="grid-2col">
-                <div>
-                    <div class="panel">
-                        <h3>Model Parameters</h3>
-                        <label>Real-World Disease Preset:</label>
-                        <select id="lab-disease">
-                            <option value="covid" selected>COVID-19 (β = 0.30, γ = 0.10)</option>
-                            <option value="flu">Seasonal Flu (β = 0.21, γ = 0.15)</option>
-                            <option value="measles">Measles (β = 0.85, γ = 0.07)</option>
-                            <option value="custom">Custom Parameters</option>
-                        </select>
-
-                        <label>Population Size (N): <span id="lab-pop-val">1000</span></label>
-                        <input type="range" id="lab-pop" min="200" max="10000" step="100" value="1000">
-
-                        <label>Transmission Rate (β): <span id="lab-trans-val">0.30</span></label>
-                        <input type="range" id="lab-trans" min="0.05" max="1.00" step="0.01" value="0.30">
-
-                        <label>Recovery Rate (γ): <span id="lab-recov-val">0.10</span></label>
-                        <input type="range" id="lab-recov" min="0.02" max="0.50" step="0.01" value="0.10">
-
-                        <label>Initial Vaccinated / Immune: <span id="lab-vax-val">0</span>%</label>
-                        <input type="range" id="lab-vax" min="0" max="90" step="5" value="0">
-                    </div>
-
-                    <div class="panel">
-                        <h3>Quick Scenario Comparison</h3>
-                        <button class="preset-btn" style="background:#fee2e2; color:#991b1b;" id="lab-btn-none">No Interventions (Baseline)</button>
-                        <button class="preset-btn" style="background:#dcfce7; color:#166534;" id="lab-btn-mask">Masks & Distancing (-50% β)</button>
-                        <button class="preset-btn" style="background:#dbeafe; color:#1e40af;" id="lab-btn-herd">Masks + 60% Herd Immunity</button>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="panel">
-                        <canvas id="labChart" width="680" height="360"></canvas>
-                    </div>
-                    <div class="panel" id="lab-explanation" style="line-height: 1.6; font-size: 0.93rem;">
-                        Loading Python epidemiological model...
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SECTION 4: KIDS GAME ("OUTBREAK COMMANDER") -->
-    <div id="kids-game" class="section-page">
-        <div class="app-box">
-            <div class="hud-bar">
-                <h2 style="margin: 0; color: var(--accent);">🎮 Outbreak Commander</h2>
-                <div class="hud-stats">
-                    <div class="stat-pill">📅 Day: <span id="hud-day" style="color:#facc15;">0 / 60</span></div>
-                    <div class="stat-pill">💰 Budget: <span id="hud-budget" style="color:#4ade80;">$90</span></div>
-                    <div class="stat-pill">😊 Happiness: <span id="hud-happy" style="color:#f472b6;">80%</span></div>
-                </div>
-            </div>
-
-            <div class="news-ticker" id="news-ticker">
-                📢 MISSION: Keep active cases below the orange Hospital Limit AND keep Citizen Happiness above 20%!
-            </div>
-
-            <div class="grid-2col">
-                <!-- Left Game Controls -->
-                <div>
-                    <div class="panel">
-                        <h3>1. Choose Community & Difficulty</h3>
-                        <label>Community Size:</label>
-                        <select id="game-location">
-                            <option value="town" selected>🏡 Small Town (60 People | $90 Budget | 25% Beds)</option>
-                            <option value="city">🏙️ Big City (150 People | $140 Budget | 15% Beds)</option>
-                        </select>
-
-                        <label>Outbreak Difficulty:</label>
-                        <select id="game-disease">
-                            <option value="flu">Level 1: Seasonal Flu (Easy)</option>
-                            <option value="covid" selected>Level 2: COVID-19 (Medium)</option>
-                            <option value="measles">Level 3: Measles (Hard)</option>
-                        </select>
-
-                        <button class="action-btn btn-start" id="btn-new-round">▶ Start / Restart Simulation</button>
-                    </div>
-
-                    <div class="panel">
-                        <h3>2. Deploy Public Health Actions</h3>
-                        <button class="action-btn btn-mask" id="act-masks">
-                            <span>😷 Free Mask Drive</span>
-                            <span class="tag-group"><span class="tag">-$25</span><span class="tag">-5% 😊</span></span>
-                        </button>
-                        <button class="action-btn btn-dist" id="act-dist">
-                            <span>↔️ Social Distancing</span>
-                            <span class="tag-group"><span class="tag">-$30</span><span class="tag">-20% 😊</span></span>
-                        </button>
-                        <button class="action-btn btn-vax" id="act-vax">
-                            <span>💉 Vaccine Clinic (+25%)</span>
-                            <span class="tag-group"><span class="tag">-$40</span><span class="tag">+5% 😊</span></span>
-                        </button>
-                        <button class="action-btn btn-hosp" id="act-hosp">
-                            <span>🏥 Expand Hospital (+10%)</span>
-                            <span class="tag-group"><span class="tag">-$35</span><span class="tag">+10% 😊</span></span>
-                        </button>
-                        <button class="action-btn btn-morale" id="act-morale">
-                            <span>🎉 Community Support Event</span>
-                            <span class="tag-group"><span class="tag">-$20</span><span class="tag">+25% 😊</span></span>
-                        </button>
-                    </div>
-
-                    <div class="score-banner" id="score-banner">
-                        <div style="font-size:0.85rem; color:#94a3b8;">FINAL COMMANDER GRADE</div>
-                        <div class="grade" id="final-grade">A</div>
-                        <div id="final-summary" style="font-size: 0.85rem; color: #cbd5e1; margin: 6px 0;"></div>
-                        <div id="badge-list"></div>
-                    </div>
-                </div>
-
-                <!-- Right Live Views -->
-                <div class="visuals-split">
-                    <div class="panel">
-                        <h3 id="town-title" style="text-align:center;">🏡 Live Community View</h3>
-                        <canvas id="dotCanvas" width="400" height="380"></canvas>
-                    </div>
-                    <div class="panel">
-                        <h3 style="text-align:center;">📈 Live SIR Outbreak Chart</h3>
-                        <canvas id="sirChart" width="420" height="380"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<!-- Pure JavaScript Tab Switcher for Instant Response -->
-<script>
-function showTab(tabId, btnElement) {
-    document.querySelectorAll('.section-page').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    if (btnElement) btnElement.classList.add('active');
-}
-
-function showTabById(tabId) {
-    const btns = document.querySelectorAll('.tab-btn');
-    const map = { 'cover': 0, 'background': 1, 'adult-lab': 2, 'kids-game': 3 };
-    showTab(tabId, btns[map[tabId]]);
-}
-</script>
-
-<!-- Pure Python Simulation Engine -->
-<script type="py">
-import random
-import math
-from pyscript import document, when
-from pyodide.ffi import create_proxy
-from js import setInterval
-
-# ==========================================
-# PART A: ADULT ANALYTICAL SIR LAB
-# ==========================================
-def run_sir_math(N, beta, gamma, vax_pct, days=80):
-    immune_start = int(N * (vax_pct / 100.0))
-    I = 1
-    S = max(0, N - immune_start - I)
-    R = immune_start
-
-    s_list, i_list, r_list = [], [], []
-    for _ in range(days + 1):
-        s_list.append(S)
-        i_list.append(I)
-        r_list.append(R)
-
-        new_inf = beta * S * (I / N)
-        new_rec = gamma * I
-
-        S -= new_inf
-        I += new_inf - new_rec
-        R += new_rec
-
-    return s_list, i_list, r_list
-
-def update_adult_lab(event=None):
-    N = int(document.getElementById("lab-pop").value)
-    beta = float(document.getElementById("lab-trans").value)
-    gamma = float(document.getElementById("lab-recov").value)
-    vax = int(document.getElementById("lab-vax").value)
-
-    document.getElementById("lab-pop-val").innerText = str(N)
-    document.getElementById("lab-trans-val").innerText = f"{beta:.2f}"
-    document.getElementById("lab-recov-val").innerText = f"{gamma:.2f}"
-    document.getElementById("lab-vax-val").innerText = str(vax)
-
-    days = 80
-    s_list, i_list, r_list = run_sir_math(N, beta, gamma, vax, days)
-
-    canvas = document.getElementById("labChart")
-    ctx = canvas.getContext("2d")
-    w, h = canvas.width, canvas.height
-    ctx.clearRect(0, 0, w, h)
-
-    left, right, top, bottom = 58, w - 20, 38, h - 42
-    plot_w, plot_h = right - left, bottom - top
-
-    # Grid
-    ctx.strokeStyle = "#e2e8f0"
-    ctx.fillStyle = "#475569"
-    ctx.font = "11px sans-serif"
-    for step in range(6):
-        frac = step / 5
-        y = bottom - frac * plot_h
-        ctx.beginPath()
-        ctx.moveTo(left, y)
-        ctx.lineTo(right, y)
-        ctx.stroke()
-        ctx.fillText(str(int(frac * N)), 8, y + 4)
-
-    for step in range(5):
-        frac = step / 4
-        x = left + frac * plot_w
-        ctx.fillText(f"Day {int(frac * days)}", x - 14, bottom + 20)
-
-    # Axes
-    ctx.strokeStyle = "#334155"
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.moveTo(left, top)
-    ctx.lineTo(left, bottom)
-    ctx.lineTo(right, bottom)
-    ctx.stroke()
-
-    # Hospital Capacity (20%)
-    cap_y = bottom - 0.20 * plot_h
-    ctx.strokeStyle = "#f59e0b"
-    ctx.setLineDash([6, 4])
-    ctx.beginPath()
-    ctx.moveTo(left, cap_y)
-    ctx.lineTo(right, cap_y)
-    ctx.stroke()
-    ctx.setLineDash([])
-    ctx.fillStyle = "#d97706"
-    ctx.fillText("Hospital Capacity Threshold (20%)", right - 185, cap_y - 6)
-
-    def draw_curve(data, color):
-        ctx.strokeStyle = color
-        ctx.lineWidth = 2.8
-        ctx.beginPath()
-        for d, val in enumerate(data):
-            x = left + (d / days) * plot_w
-            y = bottom - (val / N) * plot_h
-            if d == 0:
-                ctx.moveTo(x, y)
-            else:
-                ctx.lineTo(x, y)
-        ctx.stroke()
-
-    draw_curve(s_list, "#2563eb")
-    draw_curve(i_list, "#dc2626")
-    draw_curve(r_list, "#16a34a")
-
-    # Legend
-    items = [("Susceptible (S)", "#2563eb"), ("Infected (I)", "#dc2626"), ("Recovered (R)", "#16a34a")]
-    lx = left + 10
-    for label, color in items:
-        ctx.fillStyle = color
-        ctx.fillRect(lx, 12, 12, 12)
-        ctx.fillStyle = "#1e293b"
-        ctx.fillText(label, lx + 16, 22)
-        lx += 115
-
-    # Written Analytical Summary for Adults
-    r0 = beta / gamma if gamma > 0 else 0
-    herd_thresh = max(0.0, (1.0 - (1.0 / r0)) * 100) if r0 > 1 else 0.0
-    peak_sick = int(max(i_list))
-    peak_pct = (peak_sick / N) * 100
-    peak_day = i_list.index(max(i_list))
-    total_inf = int((N - int(N * (vax / 100.0))) - s_list[-1])
-
-    status_msg = (
-        "<strong>Healthcare System Status:</strong> <span style='color:#f87171;'>OVERWHELMED</span> (Peak exceeds 20% hospital capacity)."
-        if peak_pct > 20 else
-        "<strong>Healthcare System Status:</strong> <span style='color:#4ade80;'>MANAGED</span> (Curve flattened within hospital capacity)."
-    )
-
-    document.getElementById("lab-explanation").innerHTML = (
-        f"<strong>Mathematical Analysis:</strong><br>"
-        f"• <strong>Basic Reproduction Number (R₀):</strong> <code>{r0:.2f}</code> — Each infected person spreads the virus to an average of {r0:.2f} others.<br>"
-        f"• <strong>Herd Immunity Threshold:</strong> <code>{herd_thresh:.1f}%</code> of the population must be immune to stop sustained transmission.<br>"
-        f"• <strong>Peak Outbreak:</strong> <code>{peak_sick:,}</code> active cases ({peak_pct:.1f}% of population) on <strong>Day {peak_day}</strong>.<br>"
-        f"• <strong>Cumulative Infections:</strong> <code>{total_inf:,}</code> people infected over 80 days.<br>"
-        f"• {status_msg}"
-    )
-
-@when("change", "#lab-disease")
-def on_lab_disease(event):
-    val = document.getElementById("lab-disease").value
-    if val == "flu":
-        document.getElementById("lab-trans").value = "0.21"
-        document.getElementById("lab-recov").value = "0.15"
-    elif val == "covid":
-        document.getElementById("lab-trans").value = "0.30"
-        document.getElementById("lab-recov").value = "0.10"
-    elif val == "measles":
-        document.getElementById("lab-trans").value = "0.85"
-        document.getElementById("lab-recov").value = "0.07"
-    update_adult_lab()
-
-@when("input", "#lab-pop")
-@when("input", "#lab-trans")
-@when("input", "#lab-recov")
-@when("input", "#lab-vax")
-def on_lab_slider(event):
-    document.getElementById("lab-disease").value = "custom"
-    update_adult_lab()
-
-@when("click", "#lab-btn-none")
-def lab_none(event):
-    document.getElementById("lab-trans").value = "0.35"
-    document.getElementById("lab-vax").value = "0"
-    update_adult_lab()
-
-@when("click", "#lab-btn-mask")
-def lab_mask(event):
-    document.getElementById("lab-trans").value = "0.17"
-    document.getElementById("lab-vax").value = "0"
-    update_adult_lab()
-
-@when("click", "#lab-btn-herd")
-def lab_herd(event):
-    document.getElementById("lab-trans").value = "0.17"
-    document.getElementById("lab-vax").value = "60"
-    update_adult_lab()
-
-
-# ==========================================
-# PART B: KIDS GAME ("OUTBREAK COMMANDER")
-# ==========================================
-MAX_DAYS = 60
-dots = []
-s_history, i_history, r_history = [], [], []
-day_counter = 0.0
-budget = 90
-happiness = 80
-num_citizens = 60
-hospital_cap_pct = 0.25
-base_beta = 0.34
-base_gamma = 0.10
-masks_active = False
-distancing_active = False
-hospital_overwhelmed = False
-round_finished = False
-revolt_triggered = False
-
-def start_game_round(event=None):
-    global dots, s_history, i_history, r_history, day_counter, budget, happiness
-    global num_citizens, hospital_cap_pct, base_beta, base_gamma
-    global masks_active, distancing_active, hospital_overwhelmed, round_finished, revolt_triggered
-
-    loc = document.getElementById("game-location").value
-    if loc == "town":
-        num_citizens = 60
-        budget = 90
-        hospital_cap_pct = 0.25
-        speed = 1.7
-        document.getElementById("town-title").innerText = "🏡 Small Town View (60 Citizens)"
-    else:
-        num_citizens = 150
-        budget = 140
-        hospital_cap_pct = 0.15
-        speed = 2.4
-        document.getElementById("town-title").innerText = "🏙️ Big City View (150 Citizens)"
-
-    dis = document.getElementById("game-disease").value
-    if dis == "flu":
-        base_beta, base_gamma = 0.22, 0.14
-    elif dis == "covid":
-        base_beta, base_gamma = 0.34, 0.10
-    else:
-        base_beta, base_gamma = 0.68, 0.08
-
-    happiness = 80
-    masks_active = False
-    distancing_active = False
-    hospital_overwhelmed = False
-    round_finished = False
-    revolt_triggered = False
-    day_counter = 0.0
-    s_history, i_history, r_history = [], [], []
-
-    document.getElementById("score-banner").style.display = "none"
-    document.getElementById("act-masks").disabled = False
-    document.getElementById("act-dist").disabled = False
-    document.getElementById("act-hosp").disabled = False
-    update_game_hud()
-
-    place_name = "Small Town" if loc == "town" else "Big City"
-    set_news(f"🚨 ALERT: Outbreak started in {place_name}! Protect hospitals AND keep Happiness above 20%!")
-
-    dots = []
-    for idx in range(num_citizens):
-        angle = random.uniform(0, 2 * math.pi)
-        dots.append({
-            "x": random.uniform(18, 382),
-            "y": random.uniform(38, 362),
-            "vx": math.cos(angle) * speed,
-            "vy": math.sin(angle) * speed,
-            "state": "I" if idx
+            margin-bottom:
